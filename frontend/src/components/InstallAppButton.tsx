@@ -13,7 +13,7 @@ export function InstallAppButton({
   const { canInstall, promptInstall } = usePWAInstall()
 
   // Hide completely if already installed or browser hasn't fired the install event
-  // if (!canInstall) return null
+  if (!canInstall) return null
 
   return (
     <button

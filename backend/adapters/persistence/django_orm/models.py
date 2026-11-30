@@ -9,6 +9,7 @@ than imported so this module stays a leaf with no dependency back into core.
 """
 
 from django.contrib.auth.models import AbstractUser
+from django.core.validators import MaxLengthValidator
 from django.db import models
 from django.db.models import Q
 
@@ -234,7 +235,7 @@ class ContactMessage(models.Model):
     email = models.EmailField()
     phone = models.CharField(max_length=20, blank=True)
     subject = models.CharField(max_length=255)
-    message = models.TextField()
+    message = models.TextField(validators=[MaxLengthValidator(1024)])
     status = models.CharField(max_length=16, default="new")  # new | read | replied
     created = models.DateTimeField()
 

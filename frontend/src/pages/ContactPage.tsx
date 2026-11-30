@@ -13,6 +13,9 @@ import { qk } from '@/lib/queryClient'
 import { type ContactInput, contactSchema } from '@/lib/schemas'
 import { contentService } from '@/services/contentService'
 
+const WARN_MESSAGE_LENGTH = 1000
+const MAX_MESSAGE_LENGTH = 1024
+
 export function ContactPage() {
   const { user } = useAuth()
   const { data: page } = useQuery({ queryKey: qk.contactPage, queryFn: contentService.contactPage })
@@ -22,6 +25,8 @@ export function ContactPage() {
     defaultValues: { name: '', email: '', phone: '', subject: '', message: '' },
   })
   const { reset } = form
+  const messageValue = form.watch('message') ?? ''
+  const isNearLimit = messageValue.length > WARN_MESSAGE_LENGTH
 
   useEffect(() => {
     if (user)
@@ -84,18 +89,34 @@ export function ContactPage() {
         <form onSubmit={form.handleSubmit(onSubmit)} className="mt-5 flex flex-col gap-3">
           <FormField label="Your name" error={form.formState.errors.name?.message} {...form.register('name')} />
           <FormField label="Email" type="email" error={form.formState.errors.email?.message} {...form.register('email')} />
-          <FormField label="Phone (optional)" type="tel" error={form.formState.errors.phone?.message} {...form.register('phone')} />
+          <FormField label="Phone" type="tel" error={form.formState.errors.phone?.message} required={false} {...form.register('phone')} />
           <FormField label="Subject" error={form.formState.errors.subject?.message} {...form.register('subject')} />
           <div className="flex flex-col gap-2">
-            <label htmlFor="contact-message" className="text-[12.5px] font-bold text-ink-2">
-              Message
-            </label>
+            <div className="flex items-center justify-between">
+              <label htmlFor="contact-message" className="text-[12.5px] font-bold text-ink-2">
+                Message
+              </label>
+              <span className={`text-xs font-medium ${isNearLimit ? 'text-sev-5' : 'text-ink-3'}`}>
+                {messageValue.length}/{MAX_MESSAGE_LENGTH}
+              </span>
+            </div>
             <textarea
               id="contact-message"
-              {...form.register('message')}
+              maxLength={MAX_MESSAGE_LENGTH}
+              {...form.register('message', {
+                maxLength: {
+                  value: MAX_MESSAGE_LENGTH,
+                  message: `Message cannot exceed ${MAX_MESSAGE_LENGTH} characters.`,
+                },
+              })}
               placeholder="How can we help?"
               className="min-h-28 w-full resize-none rounded-[14px] border border-line-2 bg-surface p-3.5 text-[15px] shadow-sm outline-none focus:border-brand"
             />
+            {isNearLimit && !form.formState.errors.message && (
+              <span className="text-xs font-medium text-sev-5">
+                {MAX_MESSAGE_LENGTH - messageValue.length} characters remaining (maximum {MAX_MESSAGE_LENGTH}).
+              </span>
+            )}
             {form.formState.errors.message && (
               <span className="text-xs font-medium text-sev-5">{form.formState.errors.message.message}</span>
             )}

@@ -64,6 +64,9 @@ from core.ports.repositories import (
     UserRepository,
 )
 
+# --- Global var for lenght ------------------------------------------------
+MAX_MESSAGE_LENGTH = 1024
+
 # --- cursor helpers --------------------------------------------------------
 # Keyset over (created DESC, id DESC): stable under inserts, unlike offset pagination.
 
@@ -464,16 +467,19 @@ class DjangoContactRepository(ContactRepository):
         return mappers.contact_page_to_domain(row)
 
     def add_message(self, message: ContactMessage) -> ContactMessage:
-        row = orm.ContactMessage.objects.create(
+        safe_text = self._clip_oversized_message(message.message, MAX_MESSAGE_LENGTH)
+        row = orm.ContactMessage(
             user_id=message.user_id,
             name=message.name,
             email=message.email,
             phone=message.phone,
             subject=message.subject,
-            message=message.message,
+            message=safe_text,
             status=message.status,
             created=message.created,
         )
+        row.full_clean()
+        row.save()
         return mappers.contact_message_to_domain(row)
 
     def get_message(self, id: ContactMessageId) -> ContactMessage | None:
@@ -489,6 +495,18 @@ class DjangoContactRepository(ContactRepository):
     def list_messages(self, page: PageRequest) -> Page[ContactMessage]:
         qs = orm.ContactMessage.objects.order_by("-created", "-pk")
         return _keyset_page(qs, page, mappers.contact_message_to_domain)
+
+    def _clip_oversized_message(self, text: str, max_length: int = MAX_MESSAGE_LENGTH) -> str:
+        if len(text) == 0 :
+            return ""
+        if len(text) <= max_length:
+            return text
+
+        suffix = f"... ({len(text)} chars)"
+        if len(suffix) >= max_length:
+            return text[:max_length]
+
+        return f"{text[: max_length - len(suffix)]}{suffix}"
 
 
 class DjangoModerationLogRepository(ModerationLogRepository):

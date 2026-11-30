@@ -49,7 +49,7 @@ export const contactSchema = z.object({
   email: z.string().email('Enter a valid email'),
   phone: z.string().optional(),
   subject: z.string().min(1, 'Add a subject'),
-  message: z.string().min(5, 'Tell us a little more'),
+  message: z.string().min(5, 'Tell us a little more').max(1024, 'Message cannot exceed 1024 characters.'),
 })
 
 export const feedbackSchema = z.object({

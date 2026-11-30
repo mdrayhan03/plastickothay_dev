@@ -1,8 +1,9 @@
 import base64
 import io
+import logging
 import os
 import random
-import logging
+
 from locust import HttpUser, between, task
 
 logger = logging.getLogger(__name__)

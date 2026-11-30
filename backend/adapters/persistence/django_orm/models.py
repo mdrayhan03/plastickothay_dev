@@ -193,7 +193,7 @@ class Feedback(models.Model):
     name = models.CharField(max_length=255, blank=True)
     email = models.EmailField(blank=True)
     rating = models.IntegerField()  # 1..5
-    comment = models.TextField(blank=True)
+    comment = models.TextField(blank=True, validators=[MaxLengthValidator(1024)])
     created = models.DateTimeField()
 
     class Meta:

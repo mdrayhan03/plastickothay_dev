@@ -64,8 +64,20 @@ from core.ports.repositories import (
     UserRepository,
 )
 
-# --- Global var for lenght ------------------------------------------------
+# --- Global clipper for message/comment text ------------------------------------------------
 MAX_MESSAGE_LENGTH = 1024
+
+def _clip_oversized_message(text: str, max_length: int = MAX_MESSAGE_LENGTH) -> str:
+    if len(text) == 0 :
+        return ""
+    if len(text) <= max_length:
+        return text
+
+    suffix = f"... ({len(text)} chars)"
+    if len(suffix) >= max_length:
+        return text[:max_length]
+
+    return f"{text[: max_length - len(suffix)]}{suffix}"
 
 # --- cursor helpers --------------------------------------------------------
 # Keyset over (created DESC, id DESC): stable under inserts, unlike offset pagination.
@@ -429,14 +441,17 @@ class DjangoLevelRuleRepository(LevelRuleRepository):
 
 class DjangoFeedbackRepository(FeedbackRepository):
     def add(self, feedback: Feedback) -> Feedback:
-        row = orm.Feedback.objects.create(
+        safe_text = _clip_oversized_message(feedback.comment, MAX_MESSAGE_LENGTH)
+        row = orm.Feedback(
             user_id=feedback.user_id,
             name=feedback.name,
             email=feedback.email,
             rating=feedback.rating,
-            comment=feedback.comment,
+            comment=safe_text,
             created=feedback.created,
         )
+        row.full_clean()
+        row.save()
         return mappers.feedback_to_domain(row)
 
     def list(self, page: PageRequest) -> Page[Feedback]:
@@ -467,7 +482,7 @@ class DjangoContactRepository(ContactRepository):
         return mappers.contact_page_to_domain(row)
 
     def add_message(self, message: ContactMessage) -> ContactMessage:
-        safe_text = self._clip_oversized_message(message.message, MAX_MESSAGE_LENGTH)
+        safe_text = _clip_oversized_message(message.message, MAX_MESSAGE_LENGTH)
         row = orm.ContactMessage(
             user_id=message.user_id,
             name=message.name,
@@ -495,19 +510,6 @@ class DjangoContactRepository(ContactRepository):
     def list_messages(self, page: PageRequest) -> Page[ContactMessage]:
         qs = orm.ContactMessage.objects.order_by("-created", "-pk")
         return _keyset_page(qs, page, mappers.contact_message_to_domain)
-
-    def _clip_oversized_message(self, text: str, max_length: int = MAX_MESSAGE_LENGTH) -> str:
-        if len(text) == 0 :
-            return ""
-        if len(text) <= max_length:
-            return text
-
-        suffix = f"... ({len(text)} chars)"
-        if len(suffix) >= max_length:
-            return text[:max_length]
-
-        return f"{text[: max_length - len(suffix)]}{suffix}"
-
 
 class DjangoModerationLogRepository(ModerationLogRepository):
     def add(self, entry: PostModerationLog) -> PostModerationLog:

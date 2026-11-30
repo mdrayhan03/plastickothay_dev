@@ -13,6 +13,8 @@ import { cn } from '@/lib/utils'
 import { contentService } from '@/services/contentService'
 
 const RATING_LABEL = ['', 'Poor', 'Fair', 'Good', 'Great', 'Love it!']
+const WARN_COMMENT_LENGTH = 1000
+const MAX_COMMENT_LENGTH = 1024
 
 export function FeedbackFormPage() {
   const { user } = useAuth()
@@ -21,6 +23,8 @@ export function FeedbackFormPage() {
     defaultValues: { rating: 0, comment: '', name: '', email: '' },
   })
   const rating = form.watch('rating')
+  const commentValue = form.watch('comment') ?? ''
+  const isNearLimit = commentValue.length > WARN_COMMENT_LENGTH
 
   useEffect(() => {
     if (user)
@@ -77,18 +81,40 @@ export function FeedbackFormPage() {
           </div>
 
           <div className="flex flex-col gap-2">
-            <label className="text-[12.5px] font-bold text-ink-2">Comment (optional)</label>
+            <div className="flex items-center justify-between">
+              <label htmlFor="feedback-comment" className="text-[12.5px] font-bold text-ink-2">
+                Comment (optional)
+              </label>
+              <span className={`text-xs font-medium ${isNearLimit ? 'text-sev-5' : 'text-ink-3'}`}>
+                {commentValue.length}/{MAX_COMMENT_LENGTH}
+              </span>
+            </div>
             <textarea
-              {...form.register('comment')}
+              id="feedback-comment"
+              maxLength={MAX_COMMENT_LENGTH}
+              {...form.register('comment', {
+                maxLength: {
+                  value: MAX_COMMENT_LENGTH,
+                  message: `Comment cannot exceed ${MAX_COMMENT_LENGTH} characters.`,
+                },
+              })}
               placeholder="What did you like, or what could be better?"
               className="min-h-28 w-full resize-none rounded-[14px] border border-line-2 bg-surface p-3.5 text-[15px] shadow-sm outline-none focus:border-brand"
             />
+            {isNearLimit && !form.formState.errors.comment && (
+              <span className="text-xs font-medium text-sev-5">
+                {MAX_COMMENT_LENGTH - commentValue.length} characters remaining (maximum {MAX_COMMENT_LENGTH}).
+              </span>
+            )}
+            {form.formState.errors.comment && (
+              <span className="text-xs font-medium text-sev-5">{form.formState.errors.comment.message}</span>
+            )}
           </div>
 
           {!user && (
             <div className="flex flex-col gap-3">
-              <FormField label="Name (optional)" {...form.register('name')} />
-              <FormField label="Email (optional)" type="email" error={form.formState.errors.email?.message} {...form.register('email')} />
+              <FormField label="Name" required={false} {...form.register('name')} />
+              <FormField label="Email" type="email" required={false} error={form.formState.errors.email?.message} {...form.register('email')} />
             </div>
           )}
 

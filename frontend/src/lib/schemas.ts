@@ -54,7 +54,7 @@ export const contactSchema = z.object({
 
 export const feedbackSchema = z.object({
   rating: z.number().min(1, 'Pick a rating').max(5),
-  comment: z.string().max(1000).optional(),
+  comment: z.string().max(1024).optional(),
   name: z.string().optional(),
   email: z.string().email('Enter a valid email').or(z.literal('')).optional(),
 })
